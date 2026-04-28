@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register–ALU Ma'lumot Oqimi Modeli</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #050a0f;
+    --panel: #0a1520;
+    --border: #1a3a5c;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --reg-color: #00d4ff;
+    --alu-color: #ff6b35;
+    --wire-active: #39ff14;
+    --wire-idle: #1a3a5c;
+    --text: #c8e6f5;
+    --dim: #4a7a9b;
+    --glow: 0 0 20px currentColor;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(255,107,53,0.04) 0%, transparent 60%),
+      linear-gradient(rgba(0,212,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.015) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  }
+
+  header {
+    text-align: center;
+    padding: 32px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(0,212,255,0.6);
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--dim);
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 2px;
+  }
+
+  .main-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  /* ─── CIRCUIT DIAGRAM ─── */
+  .circuit-wrapper {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .circuit-wrapper::before {
+    content: 'SXEMA — VARIANT 3';
+    position: absolute;
+    top: 8px; left: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+  }
+
+  .circuit-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* ─── CONTROLS ─── */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .control-block {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    position: relative;
+  }
+
+  .control-block label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .reg-input {
+    width: 100%;
+    background: #020810;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .reg-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,212,255,0.3);
+  }
+
+  select.op-select {
+    width: 100%;
+    background: #020810;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--accent2);
+    font-family: 'Orbitron', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.3s;
+    -webkit-appearance: none;
+  }
+
+  select.op-select:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 12px rgba(255,107,53,0.3);
+  }
+
+  .btn-run {
+    width: 100%;
+    background: transparent;
+    border: 2px solid var(--accent3);
+    color: var(--accent3);
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    padding: 14px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-run:hover {
+    background: rgba(57,255,20,0.1);
+    box-shadow: 0 0 20px rgba(57,255,20,0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-run:active { transform: translateY(0); }
+  .btn-run:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ─── STATUS & TABLE ─── */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 700px) {
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  .status-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+  }
+
+  .panel-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .step-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-size: 13px;
+    color: var(--dim);
+    transition: all 0.4s;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .step-item.active {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(57,255,20,0.07);
+    box-shadow: 0 0 10px rgba(57,255,20,0.15);
+  }
+
+  .step-item.done {
+    color: var(--dim);
+    border-color: transparent;
+  }
+
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* ─── TABLE ─── */
+  .table-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+  }
+
+  th {
+    background: rgba(0,212,255,0.08);
+    color: var(--accent);
+    padding: 8px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+    letter-spacing: 1px;
+    font-size: 11px;
+  }
+
+  td {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    text-align: center;
+    color: var(--dim);
+    transition: all 0.4s;
+  }
+
+  tr.highlight td {
+    color: var(--accent3);
+    background: rgba(57,255,20,0.06);
+  }
+
+  tr.highlight td.result-cell {
+    color: #fff;
+    background: rgba(57,255,20,0.15);
+    font-weight: bold;
+    font-size: 14px;
+  }
+
+  /* ─── SVG Animations ─── */
+  .wire { stroke-width: 2.5; fill: none; transition: stroke 0.3s; }
+  .wire-idle { stroke: var(--wire-idle); }
+  .wire-active { stroke: var(--wire-active); filter: drop-shadow(0 0 4px #39ff14); }
+  .reg-box { rx: 3; ry: 3; fill: #0a1a2e; stroke-width: 2; transition: all 0.3s; }
+  .reg-idle { stroke: #1a3a5c; }
+  .reg-active { stroke: var(--reg-color); filter: drop-shadow(0 0 8px rgba(0,212,255,0.7)); }
+  .reg-result { stroke: var(--accent3); filter: drop-shadow(0 0 8px rgba(57,255,20,0.7)); }
+  .alu-shape { fill: #0f1e10; stroke-width: 2; transition: all 0.3s; }
+  .alu-idle { stroke: #1a3a5c; fill: #0a1520; }
+  .alu-active { stroke: var(--alu-color); fill: #1a0a00; filter: drop-shadow(0 0 12px rgba(255,107,53,0.6)); }
+
+  .pulse-dot {
+    r: 5;
+    fill: var(--accent3);
+    filter: drop-shadow(0 0 6px #39ff14);
+    opacity: 0;
+  }
+
+  @keyframes travel {
+    0%   { opacity: 1; }
+    100% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>REGISTER–ALU MA'LUMOT OQIMI</h1>
+  <div class="subtitle">VARIANT 3 · REGISTR FILE VA ALU ALOQASI MODELI</div>
+</header>
+
+<div class="main-container">
+
+  <!-- CIRCUIT DIAGRAM -->
+  <div class="circuit-wrapper">
+    <svg class="circuit-svg" id="circuitSvg" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg">
+      <!-- Grid lines (subtle) -->
+      <defs>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(0,212,255,0.04)" stroke-width="0.5"/>
+        </pattern>
+        <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#39ff14"/>
+        </marker>
+        <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#00d4ff"/>
+        </marker>
+        <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#ff6b35"/>
+        </marker>
+        <filter id="glow-blue">
+          <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="900" height="340" fill="url(#grid)"/>
+
+      <!-- ── REGISTER FILE BOX ── -->
+      <rect x="20" y="40" width="180" height="260" rx="4" fill="#04090f" stroke="#1a3a5c" stroke-width="1.5"/>
+      <text x="110" y="62" text-anchor="middle" font-family="Orbitron,monospace" font-size="9" fill="#4a7a9b" letter-spacing="2">REGISTER FILE</text>
+
+      <!-- R0 -->
+      <rect id="rbox0" class="reg-box reg-idle" x="34" y="74" width="152" height="40"/>
+      <text x="58" y="91" font-family="Share Tech Mono,monospace" font-size="10" fill="#4a7a9b">R0</text>
+      <text id="rv0" x="170" y="98" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="16" fill="#1a5a8c">0x00</text>
+
+      <!-- R1 (operand A) -->
+      <rect id="rbox1" class="reg-box reg-idle" x="34" y="124" width="152" height="40"/>
+      <text x="58" y="141" font-family="Share Tech Mono,monospace" font-size="10" fill="#4a7a9b">R1</text>
+      <text id="rv1" x="170" y="148" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="16" fill="#1a5a8c">0x00</text>
+
+      <!-- R2 (operand B) -->
+      <rect id="rbox2" class="reg-box reg-idle" x="34" y="174" width="152" height="40"/>
+      <text x="58" y="191" font-family="Share Tech Mono,monospace" font-size="10" fill="#4a7a9b">R2</text>
+      <text id="rv2" x="170" y="198" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="16" fill="#1a5a8c">0x00</text>
+
+      <!-- R3 (result) -->
+      <rect id="rbox3" class="reg-box reg-idle" x="34" y="224" width="152" height="40"/>
+      <text x="58" y="241" font-family="Share Tech Mono,monospace" font-size="10" fill="#4a7a9b">R3</text>
+      <text id="rv3" x="170" y="248" text-anchor="end" font-family="Share Tech Mono,monospace" font-size="16" fill="#1a5a8c">0x00</text>
+
+      <!-- ── MUX A ── -->
+      <rect id="muxA" x="240" y="110" width="60" height="60" rx="3" fill="#07111a" stroke="#1a3a5c" stroke-width="1.5"/>
+      <text x="270" y="137" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="9" fill="#4a7a9b">MUX</text>
+      <text x="270" y="152" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#3a6a8c">A-OP</text>
+
+      <!-- ── MUX B ── -->
+      <rect id="muxB" x="240" y="190" width="60" height="60" rx="3" fill="#07111a" stroke="#1a3a5c" stroke-width="1.5"/>
+      <text x="270" y="217" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="9" fill="#4a7a9b">MUX</text>
+      <text x="270" y="232" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#3a6a8c">B-OP</text>
+
+      <!-- ── ALU ── (trapezoid shape via polygon) -->
+      <polygon id="aluShape" class="alu-shape alu-idle"
+        points="360,80 560,100 560,240 360,260"/>
+      <text x="460" y="162" text-anchor="middle" font-family="Orbitron,monospace" font-size="18" font-weight="900" fill="#3a6a8c" id="aluLabel">ALU</text>
+      <text id="opLabel" x="460" y="185" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="13" fill="#5a4a3c">ADD</text>
+      <text id="computingLabel" x="460" y="205" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="10" fill="#5a4a3c" opacity="0">HISOBLAYAPTI...</text>
+
+      <!-- ── RESULT BUS / MUX OUT ── -->
+      <rect id="muxOut" x="620" y="150" width="60" height="50" rx="3" fill="#07111a" stroke="#1a3a5c" stroke-width="1.5"/>
+      <text x="650" y="172" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="9" fill="#4a7a9b">WB</text>
+      <text x="650" y="187" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#3a6a8c">WRITE</text>
+
+      <!-- ── CONTROL UNIT ── -->
+      <rect x="380" y="14" width="160" height="44" rx="3" fill="#07111a" stroke="#1a3a5c" stroke-width="1.5"/>
+      <text x="460" y="32" text-anchor="middle" font-family="Orbitron,monospace" font-size="8" fill="#4a7a9b" letter-spacing="1">CONTROL UNIT</text>
+      <text id="ctrlOp" x="460" y="48" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="11" fill="#6a5a3c">OP: ---</text>
+
+      <!-- ── WIRES ── -->
+      <!-- R1 → MuxA -->
+      <line id="w_r1_muxa" class="wire wire-idle" x1="186" y1="144" x2="240" y2="140" marker-end="url(#arrow-blue)"/>
+      <!-- R2 → MuxB -->
+      <line id="w_r2_muxb" class="wire wire-idle" x1="186" y1="194" x2="240" y2="220" marker-end="url(#arrow-blue)"/>
+      <!-- MuxA → ALU -->
+      <line id="w_muxa_alu" class="wire wire-idle" x1="300" y1="140" x2="360" y2="145" marker-end="url(#arrow-green)"/>
+      <!-- MuxB → ALU -->
+      <line id="w_muxb_alu" class="wire wire-idle" x1="300" y1="220" x2="360" y2="215" marker-end="url(#arrow-green)"/>
+      <!-- ALU → WB -->
+      <line id="w_alu_wb" class="wire wire-idle" x1="560" y1="170" x2="620" y2="170" marker-end="url(#arrow-orange)"/>
+      <!-- WB → R3 -->
+      <path id="w_wb_r3" class="wire wire-idle" d="M 680 175 Q 740 175 740 244 Q 740 266 186 244" marker-end="url(#arrow-green)"/>
+      <!-- Control → ALU -->
+      <line id="w_ctrl_alu" class="wire wire-idle" x1="460" y1="58" x2="460" y2="100" marker-end="url(#arrow-orange)" stroke-dasharray="4,3"/>
+
+      <!-- Labels -->
+      <text x="210" y="138" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a5a7c">A-bus</text>
+      <text x="210" y="210" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a5a7c">B-bus</text>
+      <text x="320" y="134" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a8c2a">operA</text>
+      <text x="320" y="215" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a8c2a">operB</text>
+      <text x="576" y="165" font-family="Share Tech Mono,monospace" font-size="8" fill="#8c5a2a">result</text>
+      <text x="695" y="170" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a8c2a">→R3</text>
+
+      <!-- Pulse dots (animated) -->
+      <circle id="dot1" class="pulse-dot" cx="186" cy="144"/>
+      <circle id="dot2" class="pulse-dot" cx="186" cy="194"/>
+      <circle id="dot3" class="pulse-dot" cx="300" cy="140"/>
+      <circle id="dot4" class="pulse-dot" cx="300" cy="220"/>
+      <circle id="dot5" class="pulse-dot" cx="560" cy="170"/>
+      <circle id="dot6" class="pulse-dot" cx="680" cy="175"/>
+
+      <!-- Result display in circuit -->
+      <rect x="700" y="220" width="170" height="80" rx="3" fill="#02080f" stroke="#1a3a5c" stroke-width="1" opacity="0.9"/>
+      <text x="785" y="240" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="9" fill="#4a7a9b">NATIJA</text>
+      <text id="circResult" x="785" y="276" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="24" fill="#2a5a2c">—</text>
+      <text id="circFormula" x="785" y="294" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="10" fill="#3a5a3c">R1 OP R2 → R3</text>
+    </svg>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls-grid">
+    <div class="control-block">
+      <label>R1 — Operand A (0–255)</label>
+      <input class="reg-input" id="inR1" type="number" min="0" max="255" value="42" placeholder="0–255">
+    </div>
+    <div class="control-block">
+      <label>R2 — Operand B (0–255)</label>
+      <input class="reg-input" id="inR2" type="number" min="0" max="255" value="17" placeholder="0–255">
+    </div>
+    <div class="control-block">
+      <label>ALU Operatsiya</label>
+      <select class="op-select" id="opSel">
+        <option value="ADD">ADD  (+)</option>
+        <option value="SUB">SUB  (−)</option>
+        <option value="AND">AND  (&amp;)</option>
+        <option value="OR">OR   (|)</option>
+        <option value="XOR">XOR  (^)</option>
+        <option value="SHL">SHL  (&lt;&lt;1)</option>
+        <option value="SHR">SHR  (&gt;&gt;1)</option>
+      </select>
+    </div>
+    <div class="control-block" style="display:flex;align-items:flex-end;">
+      <button class="btn-run" id="btnRun" onclick="runSimulation()">▶ EXECUTE</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+    <!-- STEP STATUS -->
+    <div class="status-panel">
+      <div class="panel-title">BAJARILISH BOSQICHLARI</div>
+      <ul class="step-list" id="stepList">
+        <li class="step-item" id="s0"><span class="step-dot"></span>1. Register File dan R1, R2 o'qish</li>
+        <li class="step-item" id="s1"><span class="step-dot"></span>2. A-bus, B-bus orqali MUX ga uzatish</li>
+        <li class="step-item" id="s2"><span class="step-dot"></span>3. ALU operandlarni qabul qildi</li>
+        <li class="step-item" id="s3"><span class="step-dot"></span>4. ALU operatsiyani bajaradi</li>
+        <li class="step-item" id="s4"><span class="step-dot"></span>5. Natija WB (Write-Back) ga uzatildi</li>
+        <li class="step-item" id="s5"><span class="step-dot"></span>6. R3 registrga yozildi ✓</li>
+      </ul>
+    </div>
+
+    <!-- DATA TABLE -->
+    <div class="table-panel">
+      <div class="panel-title">QIYMATLAR JADVALI</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Bosqich</th>
+            <th>R1 (A)</th>
+            <th>R2 (B)</th>
+            <th>OP</th>
+            <th>R3 (Natija)</th>
+            <th>Vaqt</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="6" style="color:#2a4a6c;font-size:11px;">— hali bajarilmagan —</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let cycle = 0;
+
+function hex(n) {
+  return '0x' + (n & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+}
+
+function computeALU(a, b, op) {
+  switch (op) {
+    case 'ADD': return (a + b) & 0xFF;
+    case 'SUB': return (a - b + 256) & 0xFF;
+    case 'AND': return a & b;
+    case 'OR':  return a | b;
+    case 'XOR': return a ^ b;
+    case 'SHL': return (a << 1) & 0xFF;
+    case 'SHR': return (a >> 1) & 0xFF;
+    default: return 0;
+  }
+}
+
+function wire(id, active) {
+  const el = $(id);
+  if (!el) return;
+  el.className.baseVal = active
+    ? 'wire wire-active'
+    : 'wire wire-idle';
+}
+
+function regBox(id, state) {
+  // state: 'idle', 'active', 'result'
+  const el = $(id);
+  if (!el) return;
+  el.className.baseVal = `reg-box reg-${state}`;
+}
+
+function aluBox(active) {
+  const el = $('aluShape');
+  el.className.baseVal = `alu-shape ${active ? 'alu-active' : 'alu-idle'}`;
+}
+
+function pulse(dotId, x1, y1, x2, y2) {
+  return new Promise(res => {
+    const dot = $(dotId);
+    dot.setAttribute('cx', x1);
+    dot.setAttribute('cy', y1);
+    dot.style.opacity = '1';
+
+    const start = performance.now();
+    const dur = 500;
+    function frame(t) {
+      const p = Math.min((t - start) / dur, 1);
+      dot.setAttribute('cx', x1 + (x2 - x1) * p);
+      dot.setAttribute('cy', y1 + (y2 - y1) * p);
+      dot.style.opacity = 1 - p;
+      if (p < 1) requestAnimationFrame(frame);
+      else res();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+function stepActive(idx) {
+  for (let i = 0; i < 6; i++) {
+    $(`s${i}`).className = i === idx ? 'step-item active' : 'step-item';
+  }
+}
+
+function allStepsDone() {
+  for (let i = 0; i < 6; i++) $(`s${i}`).className = 'step-item done';
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function runSimulation() {
+  const btn = $('btnRun');
+  btn.disabled = true;
+
+  const r1 = parseInt($('inR1').value) & 0xFF;
+  const r2 = parseInt($('inR2').value) & 0xFF;
+  const op = $('opSel').value;
+  const result = computeALU(r1, r2, op);
+
+  // Update static register values
+  $('rv0').textContent = hex(0);
+  $('rv1').textContent = hex(r1);
+  $('rv2').textContent = hex(r2);
+  $('rv3').textContent = hex(0);
+  $('rv0').style.fill = '#1a5a8c';
+  $('rv1').style.fill = '#1a5a8c';
+  $('rv2').style.fill = '#1a5a8c';
+  $('rv3').style.fill = '#1a5a8c';
+
+  $('opLabel').textContent = op;
+  $('ctrlOp').textContent = `OP: ${op}`;
+  $('circResult').textContent = '—';
+  $('circFormula').textContent = `R1 ${op} R2 → R3`;
+  $('computingLabel').style.opacity = '0';
+
+  // Reset wires
+  ['w_r1_muxa','w_r2_muxb','w_muxa_alu','w_muxb_alu','w_alu_wb','w_wb_r3','w_ctrl_alu'].forEach(w => wire(w, false));
+  ['rbox0','rbox1','rbox2','rbox3'].forEach(id => regBox(id, 'idle'));
+  aluBox(false);
+
+  // ─── STEP 0: Read R1, R2 ───
+  stepActive(0);
+  regBox('rbox1', 'active');
+  regBox('rbox2', 'active');
+  $('rv1').style.fill = '#00d4ff';
+  $('rv2').style.fill = '#00d4ff';
+  await delay(700);
+
+  // ─── STEP 1: Bus → MUX ───
+  stepActive(1);
+  wire('w_r1_muxa', true);
+  wire('w_r2_muxb', true);
+  wire('w_ctrl_alu', true);
+  await Promise.all([
+    pulse('dot1', 186, 144, 240, 140),
+    pulse('dot2', 186, 194, 240, 220)
+  ]);
+  await delay(400);
+
+  // ─── STEP 2: MUX → ALU ───
+  stepActive(2);
+  wire('w_muxa_alu', true);
+  wire('w_muxb_alu', true);
+  await Promise.all([
+    pulse('dot3', 300, 140, 360, 145),
+    pulse('dot4', 300, 220, 360, 215)
+  ]);
+  await delay(400);
+
+  // ─── STEP 3: ALU compute ───
+  stepActive(3);
+  aluBox(true);
+  $('aluLabel').style.fill = '#ff6b35';
+  $('computingLabel').style.opacity = '1';
+  $('computingLabel').style.fill = '#ff9955';
+  await delay(900);
+  $('computingLabel').style.opacity = '0';
+
+  // ─── STEP 4: ALU → WB ───
+  stepActive(4);
+  wire('w_alu_wb', true);
+  await pulse('dot5', 560, 170, 620, 170);
+  $('circResult').textContent = hex(result);
+  $('circResult').style.fill = '#39ff14';
+  await delay(400);
+
+  // ─── STEP 5: WB → R3 ───
+  stepActive(5);
+  wire('w_wb_r3', true);
+  await pulse('dot6', 680, 175, 186, 244);
+  regBox('rbox3', 'result');
+  $('rv3').textContent = hex(result);
+  $('rv3').style.fill = '#39ff14';
+  $('circFormula').textContent = `R1(${r1}) ${op} R2(${r2}) = ${result}`;
+
+  allStepsDone();
+  aluBox(false);
+  $('aluLabel').style.fill = '#ff8844';
+
+  // Table
+  cycle++;
+  const now = new Date().toLocaleTimeString();
+  const tb = $('tableBody');
+
+  // Remove empty row
+  if (tb.querySelector('[colspan]')) tb.innerHTML = '';
+
+  const tr = document.createElement('tr');
+  tr.className = 'highlight';
+  tr.innerHTML = `
+    <td>#${cycle}</td>
+    <td>${r1} (${hex(r1)})</td>
+    <td>${r2} (${hex(r2)})</td>
+    <td>${op}</td>
+    <td class="result-cell">${result} (${hex(result)})</td>
+    <td>${now}</td>
+  `;
+  tb.prepend(tr);
+
+  // Fade old rows
+  setTimeout(() => {
+    tb.querySelectorAll('tr:not(:first-child)').forEach(row => {
+      row.className = '';
+    });
+  }, 1500);
+
+  btn.disabled = false;
+}
+
+// Init display
+$('rv0').textContent = hex(0);
+$('rv1').textContent = hex(42);
+$('rv2').textContent = hex(17);
+$('rv3').textContent = hex(0);
+</script>
+</body>
+</html>
